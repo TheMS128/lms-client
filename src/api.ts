@@ -1,4 +1,5 @@
 import createClient from 'openapi-fetch'
+import { createServerClock } from './clock.js'
 import { ApiError, detailOf } from './errors.js'
 import type { paths } from './schema.js'
 import type { Answer, Grade, Requirement } from './types.js'
@@ -48,8 +49,14 @@ function abortAfter(timeout: number) {
 
 /** Запросы к серверу. Адрес, вход и таймауты у веб-версии и приложения свои, поэтому задаются здесь. */
 export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsOptions) {
-  const send = (request: Request, limit: number | undefined) =>
-    limit === undefined ? fetch(request) : fetch(request, { signal: abortAfter(limit) })
+  const clock = createServerClock()
+
+  const send = async (request: Request, limit: number | undefined) => {
+    const sentAt = Date.now()
+    const response = await (limit === undefined ? fetch(request) : fetch(request, { signal: abortAfter(limit) }))
+    clock.sync(response.headers.get('Date'), sentAt)
+    return response
+  }
 
   // Не middleware из openapi-fetch: с ним запрос уходит не сразу, и при закрытии страницы он бы потерялся.
   const sendSigned = (limit?: number) => async (request: Request) => {
@@ -66,6 +73,9 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
   const byId = (id: number) => ({ params: { path: { id } } })
 
   return {
+    /** Время сервера в миллисекундах: часы устройства могут идти неверно. */
+    now: clock.now,
+
     signIn: (email: string, password: string) =>
       data(client.POST('/api/auth/token', { body: { email, password }, fetch: (request) => send(request, timeout) })),
     signOut: () => done(client.DELETE('/api/auth/token')),

@@ -79,7 +79,9 @@ test('автосохранение повторяет сбой и останав
 test('отсчёт заканчивается один раз, даже если приложение спало', async () => {
   vi.useFakeTimers()
   const onEnd = vi.fn()
-  const { result } = renderHook(() => useCountdown(90, onEnd))
+  const lms = createLmsApi({ baseUrl: 'http://lms.test' })
+  const wrapper = ({ children }: PropsWithChildren) => <LmsProvider value={lms}>{children}</LmsProvider>
+  const { result } = renderHook(() => useCountdown(90, onEnd), { wrapper })
 
   await act(() => vi.advanceTimersByTimeAsync(30_000))
   expect(result.current).toBe(60)
@@ -88,6 +90,25 @@ test('отсчёт заканчивается один раз, даже если
   await act(() => vi.advanceTimersByTimeAsync(5000))
   expect(result.current).toBe(0)
   expect(onEnd).toHaveBeenCalledOnce()
+})
+
+test('перевод часов назад не добавляет времени: следующий ответ сервера исправляет отсчёт', async () => {
+  vi.useFakeTimers()
+  let serverTime = Date.now()
+  vi.stubGlobal('fetch', async () => Response.json({}, { headers: { Date: new Date(serverTime).toUTCString() } }))
+  const lms = createLmsApi({ baseUrl: 'http://lms.test' })
+  await lms.session()
+  const wrapper = ({ children }: PropsWithChildren) => <LmsProvider value={lms}>{children}</LmsProvider>
+  const { result } = renderHook(() => useCountdown(600, vi.fn()), { wrapper })
+
+  vi.setSystemTime(Date.now() - 3_600_000)
+  serverTime += 60_000
+  await lms.session()
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+
+  // Сервер сообщает время с точностью до секунды.
+  expect(result.current).toBeGreaterThanOrEqual(537)
+  expect(result.current).toBeLessThanOrEqual(541)
 })
 
 test('остаток времени показывает часы, только если они есть', () => {

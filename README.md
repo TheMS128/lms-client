@@ -8,7 +8,7 @@
 Библиотека ставится архивом из релиза GitHub, npm-реестр не нужен:
 
 ```bash
-npm install https://github.com/TheMS128/lms-client/releases/download/v0.4.0/lms-client-0.4.0.tgz
+npm install https://github.com/TheMS128/lms-client/releases/download/v0.5.0/lms-client-0.5.0.tgz
 ```
 
 `react` и `@tanstack/react-query` берутся из приложения.

@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/subjects/{id}/course-statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCourseStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/subjects/{id}/statistics": {
         parameters: {
             query?: never;
@@ -533,6 +549,14 @@ export interface components {
             /** Format: float */
             score: number;
         };
+        ScoreRangeDto: {
+            /** Format: int32 */
+            from: number;
+            /** Format: int32 */
+            students: number;
+            /** Format: int32 */
+            to: number;
+        };
         SectionDto: {
             hidden: boolean;
             /** Format: int64 */
@@ -587,6 +611,20 @@ export interface components {
             /** Format: int32 */
             testCount: number;
             title: string;
+        };
+        SubjectStatisticsDto: {
+            /** Format: int32 */
+            failingPercent: number | null;
+            /** Format: int32 */
+            failingStudents: number;
+            ranges: components["schemas"]["ScoreRangeDto"][];
+            /** Format: int32 */
+            students: number;
+            /** Format: int64 */
+            subjectId: number;
+            subjectTitle: string;
+            /** Format: int32 */
+            uncheckedLabs: number;
         };
         TestDto: {
             /** Format: date-time */
@@ -1068,6 +1106,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CourseDto"];
+                };
+            };
+        };
+    };
+    getCourseStatistics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubjectStatisticsDto"];
                 };
             };
         };

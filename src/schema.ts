@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/subjects/{id}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tests/{id}": {
         parameters: {
             query?: never;
@@ -300,6 +316,12 @@ export interface components {
             /** Format: int64 */
             testId: number;
             testTitle: string;
+        };
+        CompletionDto: {
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            total: number;
         };
         CourseDto: {
             /** @enum {string} */
@@ -476,6 +498,12 @@ export interface components {
             toCheck: string[];
             unreadFiles: string[];
         };
+        ScoreDto: {
+            /** Format: date-time */
+            finishedAt: string;
+            /** Format: float */
+            score: number;
+        };
         SectionDto: {
             hidden: boolean;
             /** Format: int64 */
@@ -496,6 +524,22 @@ export interface components {
             missingWorks: string[];
             /** Format: float */
             score: number;
+        };
+        StudentStatisticsDto: {
+            attempts: components["schemas"]["TestScoresDto"][];
+            /** Format: float */
+            groupAverage: number;
+            labs: components["schemas"]["CompletionDto"];
+            /** Format: int32 */
+            progress: number | null;
+            /** Format: float */
+            requiredScore: number;
+            /** Format: float */
+            score: number;
+            /** Format: int64 */
+            subjectId: number;
+            subjectTitle: string;
+            tests: components["schemas"]["CompletionDto"];
         };
         SubjectCardDto: {
             /** @enum {string} */
@@ -543,6 +587,14 @@ export interface components {
             subjectTitle: string;
             /** Format: int32 */
             timeLimitMinutes: number | null;
+            title: string;
+        };
+        TestScoresDto: {
+            /** Format: int32 */
+            maxScore: number;
+            scores: components["schemas"]["ScoreDto"][];
+            /** Format: int64 */
+            testId: number;
             title: string;
         };
         TokenDto: {
@@ -966,6 +1018,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CourseDto"];
+                };
+            };
+        };
+    };
+    getStatistics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StudentStatisticsDto"];
                 };
             };
         };

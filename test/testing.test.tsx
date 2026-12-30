@@ -11,7 +11,9 @@ import {
   isAnswered,
   LmsProvider,
   useCountdown,
+  useStudentStatistics,
   useSubmitAttempt,
+  useSubmitLab,
   useSubjects,
   type Answer,
   type Attempt,
@@ -137,6 +139,28 @@ test('после завершения попытки результат гото
   await waitFor(() => expect(queryClient.getQueryData(['result', 91])).toEqual(result))
   await waitFor(() => expect(queryClient.getQueryState(['test', 22])?.isInvalidated).toBe(true))
   expect(queryClient.getQueryState(['course', 7])?.isInvalidated).toBe(true)
+})
+
+test('статистика читается по предмету и обновляется после сдачи работы', async () => {
+  const paths: string[] = []
+  vi.stubGlobal('fetch', async ({ method, url }: Request) => {
+    paths.push(`${method} ${new URL(url).pathname}`)
+    return Response.json({ subjectId: 7 })
+  })
+  const queryClient = new QueryClient()
+  const lms = createLmsApi({ baseUrl: 'http://lms.test' })
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <QueryClientProvider client={queryClient}>
+      <LmsProvider value={lms}>{children}</LmsProvider>
+    </QueryClientProvider>
+  )
+  const { result } = renderHook(() => ({ statistics: useStudentStatistics(7), submit: useSubmitLab(3) }), { wrapper })
+  await waitFor(() => expect(result.current.statistics.data).toEqual({ subjectId: 7 }))
+
+  await act(() => result.current.submit.mutateAsync(new FormData()))
+
+  const statistics = 'GET /api/subjects/7/statistics'
+  await waitFor(() => expect(paths).toEqual([statistics, 'POST /api/labs/3/submissions', statistics]))
 })
 
 test('без LmsProvider хук объясняет ошибку', () => {

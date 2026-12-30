@@ -83,6 +83,8 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
 
     subjects: () => data(client.GET('/api/subjects')),
     course: (id: number) => data(client.GET('/api/subjects/{id}', byId(id))),
+    /** Показатели самого студента. Остальным ролям сервер откажет. */
+    studentStatistics: (subjectId: number) => data(client.GET('/api/subjects/{id}/statistics', byId(subjectId))),
 
     lab: (id: number) => data(client.GET('/api/labs/{id}', byId(id))),
     /** @param form файлы в поле files: в браузере и в React Native они добавляются по-разному */

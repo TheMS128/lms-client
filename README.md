@@ -1,0 +1,50 @@
+# lms-client
+
+Общий код веб-версии LMS и мобильного приложения: запросы к API, хуки TanStack Query, логика прохождения
+тестов, форматирование. Экраны, навигация и хранение токена остаются в самих приложениях.
+
+## Подключение
+
+Библиотека ставится архивом из релиза GitHub, npm-реестр не нужен:
+
+```bash
+npm install https://github.com/TheMS128/lms-client/releases/download/v0.1.0/lms-client-0.1.0.tgz
+```
+
+`react` и `@tanstack/react-query` берутся из приложения.
+
+```tsx
+const lms = createLmsApi({
+  baseUrl: 'http://localhost:8080',
+  timeout: 15_000,
+  headers: () => ({ Authorization: `Bearer ${token}` }), // в браузере — CSRF-токен
+  onUnauthorized: () => openLogin(),
+})
+
+<QueryClientProvider client={queryClient}>
+  <LmsProvider value={lms}>…</LmsProvider>
+</QueryClientProvider>
+
+const course = useCourse(7)
+```
+
+## Разработка
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm pack            # собрать архив, чтобы проверить его в приложении до выпуска
+```
+
+Если изменился API, скопируйте `frontend/openapi.json` из репозитория сервера и выполните `npm run api:types`.
+
+## Выпуск версии
+
+```bash
+npm version minor   # меняет package.json, создаёт коммит и тег
+git push --follow-tags
+```
+
+По тегу GitHub Actions проверяет код, собирает архив и создаёт релиз. После этого в приложении меняется
+ссылка на архив.

@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Типы API соответствуют openapi.json
+        run: npm run api:types && git diff --exit-code src/schema.ts
+      - run: npm run typecheck
+      - run: npm test
+      # npm pack сам собирает библиотеку
+      - run: npm pack
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: lms-client-*.tgz
+          if-no-files-found: error
+
+  # Тег v0.1.0 выпускает версию 0.1.0: собранный архив прикладывается к релизу.
+  release:
+    if: github.ref_type == 'tag'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - name: Версия в package.json совпадает с тегом
+        run: test -f "lms-client-${TAG#v}.tgz"
+      - run: gh release create "$TAG" "lms-client-${TAG#v}.tgz" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

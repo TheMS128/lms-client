@@ -28,6 +28,18 @@ const lms = createLmsApi({
 const course = useCourse(7)
 ```
 
+Лекции и практические работы сохраняются вместе с файлами. Поля формы дают `formFields()`, файлы добавляет приложение:
+
+```tsx
+const save = useSaveLecture((form: FormData) => lms.createLecture(7, form))
+
+const form = new FormData()
+formFields({ title: 'Индексы', sectionId: null, published: true, removedFileIds: null })
+  .forEach(([name, value]) => form.append(name, value))
+form.append('files', file)
+save.mutate(form)
+```
+
 Время сервера возвращает `lms.now()`: часы устройства могут идти неверно. Поправка берётся из заголовка `Date`
 каждого ответа, по этим же часам идёт отсчёт в `useCountdown`.
 

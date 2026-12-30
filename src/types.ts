@@ -20,3 +20,16 @@ export type Attempt = Schemas['AttemptDto']
 export type Question = Schemas['AttemptQuestionDto']
 export type Answer = Schemas['AnswerDto']
 export type AttemptResult = Schemas['AttemptResultDto']
+
+/** Лекция в форме преподавателя. */
+export type Lecture = Schemas['LectureEditDto']
+/** Файлы добавляются к форме отдельно, поэтому здесь их нет. */
+export type LectureForm = Omit<Schemas['LectureFormDto'], 'files'>
+export type LabSettings = Schemas['LabSettingsDto']
+/** Файлы добавляются к форме отдельно, поэтому здесь их нет. */
+export type LabForm = Omit<Schemas['LabFormDto'], 'files'>
+export type TestSettings = Schemas['TestSettingsDto']
+export type TestForm = Schemas['TestFormDto']
+export type SavedQuestion = Schemas['QuestionEditDto']
+export type QuestionForm = Schemas['QuestionFormDto']
+export type SubjectAccess = Schemas['SubjectAccessDto']

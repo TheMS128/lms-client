@@ -126,7 +126,7 @@ export interface paths {
         get: operations["getLab"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["deleteLab"];
         options?: never;
         head?: never;
         patch?: never;
@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/labs/{id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSettings_1"];
+        put: operations["updateSettings_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/labs/{id}/submissions": {
         parameters: {
             query?: never;
@@ -175,6 +191,38 @@ export interface paths {
         put?: never;
         post: operations["submitLab"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lectures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLecture"];
+        put: operations["updateLecture"];
+        post?: never;
+        delete: operations["deleteLecture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/questions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getQuestion"];
+        put: operations["updateQuestion"];
+        post?: never;
+        delete: operations["deleteQuestion"];
         options?: never;
         head?: never;
         patch?: never;
@@ -228,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/subjects/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/subjects/{id}/course-statistics": {
         parameters: {
             query?: never;
@@ -238,6 +302,54 @@ export interface paths {
         get: operations["getCourseStatistics"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subjects/{id}/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setGroups"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subjects/{id}/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createLab"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subjects/{id}/lectures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createLecture"];
         delete?: never;
         options?: never;
         head?: never;
@@ -260,6 +372,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/subjects/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subjects/{id}/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tests/{id}": {
         parameters: {
             query?: never;
@@ -270,7 +414,7 @@ export interface paths {
         get: operations["getTest"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["deleteTest"];
         options?: never;
         head?: never;
         patch?: never;
@@ -286,6 +430,38 @@ export interface paths {
         get: operations["getAttempt"];
         put?: never;
         post: operations["startAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tests/{id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tests/{id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSettings"];
+        put: operations["updateSettings"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -407,6 +583,9 @@ export interface components {
             /** Format: float */
             score: null | number;
         };
+        GroupSelectionDto: {
+            groupIds: number[];
+        };
         ItemDto: {
             hidden: boolean;
             /** Format: int64 */
@@ -428,6 +607,21 @@ export interface components {
             score: null | number;
             /** @enum {null|string} */
             state: "NOT_SUBMITTED" | "ON_REVIEW" | "GRADED" | null;
+        };
+        LabFormDto: {
+            allowChangesAfterGrading: boolean;
+            /** Format: date-time */
+            deadline: null | string;
+            description: null | string;
+            files: string[] | null;
+            mandatory: boolean;
+            /** Format: int32 */
+            maxScore: number | null;
+            published: boolean;
+            removedFileIds: number[] | null;
+            /** Format: int64 */
+            sectionId: number | null;
+            title: null | string;
         };
         LabPageDto: {
             accept: string;
@@ -467,6 +661,24 @@ export interface components {
             submissions: components["schemas"]["LabSubmissionDto"][];
             title: string;
         };
+        LabSettingsDto: {
+            allowChangesAfterGrading: boolean;
+            /** Format: date-time */
+            deadline: null | string;
+            description: null | string;
+            files: components["schemas"]["FileDto"][];
+            /** Format: int64 */
+            id: number;
+            mandatory: boolean;
+            /** Format: int32 */
+            maxScore: number;
+            published: boolean;
+            /** Format: int64 */
+            sectionId: number;
+            /** Format: int64 */
+            subjectId: number;
+            title: string;
+        };
         LabSubmissionDto: {
             draft: components["schemas"]["DraftDto"] | null;
             groupName: null | string;
@@ -495,9 +707,32 @@ export interface components {
             /** Format: int64 */
             id: number;
         };
+        LectureEditDto: {
+            files: components["schemas"]["FileDto"][];
+            /** Format: int64 */
+            id: number;
+            published: boolean;
+            /** Format: int64 */
+            sectionId: number;
+            /** Format: int64 */
+            subjectId: number;
+            title: string;
+        };
+        LectureFormDto: {
+            files: string[] | null;
+            published: boolean;
+            removedFileIds: number[] | null;
+            /** Format: int64 */
+            sectionId: number | null;
+            title: null | string;
+        };
         OptionDto: {
             id: string;
             text: string;
+        };
+        OptionFormDto: {
+            correct: boolean;
+            text: null | string;
         };
         Origin: {
             /** Format: int64 */
@@ -509,6 +744,48 @@ export interface components {
             rulesVersion: string;
             /** Format: int64 */
             seconds: number;
+        };
+        PairFormDto: {
+            left: null | string;
+            right: null | string;
+        };
+        PublicationDto: {
+            published: boolean;
+        };
+        QuestionEditDto: {
+            /** Format: int64 */
+            id: number;
+            question: components["schemas"]["QuestionFormDto"];
+            /** Format: int64 */
+            testId: number;
+        };
+        QuestionFormDto: {
+            acceptedAnswers: null | string;
+            caseSensitive: boolean;
+            correctAnswer: boolean;
+            forgiveTypos: boolean;
+            gapText: null | string;
+            numericTolerance: null | string;
+            numericValue: null | string;
+            options: components["schemas"]["OptionFormDto"][];
+            orderedItems: null | string;
+            pairs: components["schemas"]["PairFormDto"][];
+            partialCredit: boolean;
+            /** Format: int32 */
+            points: number;
+            referenceAnswer: null | string;
+            text: null | string;
+            /** @enum {string} */
+            type: "SINGLE" | "MULTIPLE" | "TRUE_FALSE" | "SHORT_ANSWER" | "NUMERIC" | "MATCHING" | "ORDERING" | "GAP_FILL" | "OPEN";
+        };
+        QuestionSummaryDto: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            points: number;
+            text: string;
+            /** @enum {string} */
+            type: "SINGLE" | "MULTIPLE" | "TRUE_FALSE" | "SHORT_ANSWER" | "NUMERIC" | "MATCHING" | "ORDERING" | "GAP_FILL" | "OPEN";
         };
         Remark: {
             consequence: string;
@@ -594,6 +871,14 @@ export interface components {
             subjectTitle: string;
             tests: components["schemas"]["CompletionDto"];
         };
+        SubjectAccessDto: {
+            groups: components["schemas"]["SubjectGroupDto"][];
+            problems: string[];
+            published: boolean;
+            /** Format: int64 */
+            subjectId: number;
+            subjectTitle: string;
+        };
         SubjectCardDto: {
             /** @enum {string} */
             assessmentType: "CREDIT" | "DIFF_CREDIT" | "EXAM";
@@ -611,6 +896,12 @@ export interface components {
             /** Format: int32 */
             testCount: number;
             title: string;
+        };
+        SubjectGroupDto: {
+            enrolled: boolean;
+            /** Format: int64 */
+            id: number;
+            name: string;
         };
         SubjectStatisticsDto: {
             /** Format: int32 */
@@ -636,6 +927,19 @@ export interface components {
             maxAttempts: number | null;
             /** Format: int32 */
             timeLimitMinutes: number | null;
+        };
+        TestFormDto: {
+            /** Format: date-time */
+            deadline: null | string;
+            mandatory: boolean;
+            /** Format: int32 */
+            maxAttempts: number | null;
+            published: boolean;
+            /** Format: int64 */
+            sectionId: number | null;
+            /** Format: int32 */
+            timeLimitMinutes: number | null;
+            title: null | string;
         };
         TestPageDto: {
             /** Format: int32 */
@@ -663,6 +967,25 @@ export interface components {
             scores: components["schemas"]["ScoreDto"][];
             /** Format: int64 */
             testId: number;
+            title: string;
+        };
+        TestSettingsDto: {
+            /** Format: date-time */
+            deadline: null | string;
+            /** Format: int64 */
+            id: number;
+            mandatory: boolean;
+            /** Format: int32 */
+            maxAttempts: number | null;
+            problems: string[];
+            published: boolean;
+            questions: components["schemas"]["QuestionSummaryDto"][];
+            /** Format: int64 */
+            sectionId: number;
+            /** Format: int64 */
+            subjectId: number;
+            /** Format: int32 */
+            timeLimitMinutes: number | null;
             title: string;
         };
         TokenDto: {
@@ -965,6 +1288,26 @@ export interface operations {
             };
         };
     };
+    deleteLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     saveRequirements: {
         parameters: {
             query?: never;
@@ -1013,6 +1356,54 @@ export interface operations {
             };
         };
     };
+    getSettings_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabSettingsDto"];
+                };
+            };
+        };
+    };
+    updateSettings_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["LabFormDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabSettingsDto"];
+                };
+            };
+        };
+    };
     submitLab: {
         parameters: {
             query?: never;
@@ -1041,6 +1432,142 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LectureEditDto"];
+                };
+            };
+        };
+    };
+    updateLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["LectureFormDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LectureEditDto"];
+                };
+            };
+        };
+    };
+    deleteLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionEditDto"];
+                };
+            };
+        };
+    };
+    updateQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionFormDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionEditDto"];
+                };
+            };
+        };
+    };
+    deleteQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1110,6 +1637,28 @@ export interface operations {
             };
         };
     };
+    getAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubjectAccessDto"];
+                };
+            };
+        };
+    };
     getCourseStatistics: {
         parameters: {
             query?: never;
@@ -1128,6 +1677,84 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SubjectStatisticsDto"];
+                };
+            };
+        };
+    };
+    setGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupSelectionDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubjectAccessDto"];
+                };
+            };
+        };
+    };
+    createLab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["LabFormDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LabSettingsDto"];
+                };
+            };
+        };
+    };
+    createLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["LectureFormDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LectureEditDto"];
                 };
             };
         };
@@ -1154,6 +1781,58 @@ export interface operations {
             };
         };
     };
+    setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicationDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubjectAccessDto"];
+                };
+            };
+        };
+    };
+    createTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestFormDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestSettingsDto"];
+                };
+            };
+        };
+    };
     getTest: {
         parameters: {
             query?: never;
@@ -1176,6 +1855,26 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1236,6 +1935,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    createQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionFormDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestionEditDto"];
+                };
+            };
+        };
+    };
+    getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestSettingsDto"];
+                };
+            };
+        };
+    };
+    updateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestFormDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestSettingsDto"];
+                };
             };
         };
     };

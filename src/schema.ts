@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deadlines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDeadlines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab-versions/{id}/draft": {
         parameters: {
             query?: never;
@@ -340,6 +356,19 @@ export interface components {
             parameterName: string;
             token: string;
         };
+        DeadlineDto: {
+            /** Format: date-time */
+            deadline: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "TEST" | "LAB";
+            mandatory: boolean;
+            /** Format: int64 */
+            subjectId: number;
+            subjectTitle: string;
+            title: string;
+        };
         DraftDto: {
             comment: null | string;
             content: components["schemas"]["ReviewDraft"] | null;
@@ -545,6 +574,7 @@ export interface components {
             /** @enum {string} */
             assessmentType: "CREDIT" | "DIFF_CREDIT" | "EXAM";
             description: null | string;
+            grade: components["schemas"]["StudentGradeDto"] | null;
             /** Format: int32 */
             groupCount: number | null;
             /** Format: int64 */
@@ -775,6 +805,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getDeadlines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeadlineDto"][];
+                };
             };
         };
     };

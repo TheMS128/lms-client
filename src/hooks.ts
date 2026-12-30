@@ -33,6 +33,12 @@ export function useCourse(id: number) {
   return useQuery({ queryKey: ['course', id], queryFn: () => lms.course(id) })
 }
 
+/** Статистика вошедшего студента по предмету. */
+export function useStudentStatistics(subjectId: number) {
+  const lms = useLms()
+  return useQuery({ queryKey: ['statistics', subjectId], queryFn: () => lms.studentStatistics(subjectId) })
+}
+
 /** @param id без него запрос не отправляется */
 export function useLab(id: number | undefined) {
   const lms = useLms()
@@ -48,6 +54,7 @@ export function useSubmitLab(id: number) {
     onSuccess: (lab) => {
       queryClient.setQueryData(['lab', id], lab)
       void queryClient.invalidateQueries({ queryKey: ['course', lab.subjectId] })
+      void queryClient.invalidateQueries({ queryKey: ['statistics', lab.subjectId] })
     },
   })
 }
@@ -132,6 +139,7 @@ export function useSubmitAttempt(attempt: Attempt) {
       queryClient.setQueryData(['result', attempt.id], result)
       void queryClient.invalidateQueries({ queryKey: ['test', attempt.testId] })
       void queryClient.invalidateQueries({ queryKey: ['course', result.subjectId] })
+      void queryClient.invalidateQueries({ queryKey: ['statistics', result.subjectId] })
     },
   })
 }

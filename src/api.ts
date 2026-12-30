@@ -2,7 +2,7 @@ import createClient from 'openapi-fetch'
 import { createServerClock } from './clock.js'
 import { ApiError, detailOf } from './errors.js'
 import type { paths } from './schema.js'
-import type { Answer, Grade, Requirement } from './types.js'
+import type { Answer, Grade, QuestionForm, Requirement, TestForm } from './types.js'
 
 export interface LmsOptions {
   /** Адрес сервера без косой черты в конце. */
@@ -72,6 +72,9 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
 
   const byId = (id: number) => ({ params: { path: { id } } })
 
+  /** Типы описывают файлы строками, поэтому тело собирается отдельно. Без body openapi-fetch не вызвал бы bodySerializer. */
+  const withFiles = (form: FormData) => ({ body: {} as never, bodySerializer: () => form, fetch: sendSigned() })
+
   return {
     /** Время сервера в миллисекундах: часы устройства могут идти неверно. */
     now: clock.now,
@@ -95,13 +98,7 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
     /** @param form файлы в поле files: в браузере и в React Native они добавляются по-разному */
     submitLab: (id: number, form: FormData) =>
       data(
-        client.POST('/api/labs/{id}/submissions', {
-          ...byId(id),
-          // Типы описывают файлы строками, поэтому тело собирается отдельно.
-          body: { files: [] },
-          bodySerializer: () => form,
-          fetch: sendSigned(),
-        }),
+        client.POST('/api/labs/{id}/submissions', { ...byId(id), ...withFiles(form) }),
       ),
 
     labReview: (id: number) => data(client.GET('/api/labs/{id}/review', byId(id))),
@@ -129,5 +126,47 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
     submitAttempt: (attemptId: number, answers: Answer[]) =>
       data(client.POST('/api/attempts/{id}/result', { ...byId(attemptId), body: { answers } })),
     result: (attemptId: number) => data(client.GET('/api/attempts/{id}/result', byId(attemptId))),
+
+    // Управление предметом: для его преподавателя и администратора, остальным сервер откажет.
+
+    lecture: (id: number) => data(client.GET('/api/lectures/{id}', byId(id))),
+    /** @param form поля из formFields() и файлы в поле files, нужен хотя бы один */
+    createLecture: (subjectId: number, form: FormData) =>
+      data(client.POST('/api/subjects/{id}/lectures', { ...byId(subjectId), ...withFiles(form) })),
+    /** @param form поля из formFields() и новые файлы в поле files */
+    updateLecture: (id: number, form: FormData) =>
+      data(client.PUT('/api/lectures/{id}', { ...byId(id), ...withFiles(form) })),
+    deleteLecture: (id: number) => done(client.DELETE('/api/lectures/{id}', byId(id))),
+
+    labSettings: (id: number) => data(client.GET('/api/labs/{id}/settings', byId(id))),
+    /** @param form поля из formFields() и методические материалы в поле files */
+    createLab: (subjectId: number, form: FormData) =>
+      data(client.POST('/api/subjects/{id}/labs', { ...byId(subjectId), ...withFiles(form) })),
+    /** @param form поля из formFields() и новые методические материалы в поле files */
+    updateLab: (id: number, form: FormData) =>
+      data(client.PUT('/api/labs/{id}/settings', { ...byId(id), ...withFiles(form) })),
+    deleteLab: (id: number) => done(client.DELETE('/api/labs/{id}', byId(id))),
+
+    testSettings: (id: number) => data(client.GET('/api/tests/{id}/settings', byId(id))),
+    createTest: (subjectId: number, form: TestForm) =>
+      data(client.POST('/api/subjects/{id}/tests', { ...byId(subjectId), body: form })),
+    updateTest: (id: number, form: TestForm) =>
+      data(client.PUT('/api/tests/{id}/settings', { ...byId(id), body: form })),
+    deleteTest: (id: number) => done(client.DELETE('/api/tests/{id}', byId(id))),
+
+    question: (id: number) => data(client.GET('/api/questions/{id}', byId(id))),
+    createQuestion: (testId: number, form: QuestionForm) =>
+      data(client.POST('/api/tests/{id}/questions', { ...byId(testId), body: form })),
+    updateQuestion: (id: number, form: QuestionForm) =>
+      data(client.PUT('/api/questions/{id}', { ...byId(id), body: form })),
+    deleteQuestion: (id: number) => done(client.DELETE('/api/questions/{id}', byId(id))),
+
+    /** Публикация предмета, причины отказа в ней и группы. */
+    subjectAccess: (subjectId: number) => data(client.GET('/api/subjects/{id}/access', byId(subjectId))),
+    publishSubject: (subjectId: number, published: boolean) =>
+      data(client.PUT('/api/subjects/{id}/status', { ...byId(subjectId), body: { published } })),
+    /** @param groupIds полный список: группы, которых в нём нет, потеряют доступ */
+    setSubjectGroups: (subjectId: number, groupIds: number[]) =>
+      data(client.PUT('/api/subjects/{id}/groups', { ...byId(subjectId), body: { groupIds } })),
   }
 }

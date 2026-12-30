@@ -45,6 +45,12 @@ export function useStudentStatistics(subjectId: number) {
   return useQuery({ queryKey: ['statistics', subjectId], queryFn: () => lms.studentStatistics(subjectId) })
 }
 
+/** Статистика всего предмета, для преподавателя и администратора. */
+export function useSubjectStatistics(subjectId: number) {
+  const lms = useLms()
+  return useQuery({ queryKey: ['subject-statistics', subjectId], queryFn: () => lms.subjectStatistics(subjectId) })
+}
+
 /** Студент сдал работу или завершил тест: его баллы, статусы и сроки могли измениться. */
 function refreshProgress(queryClient: QueryClient, subjectId: number) {
   for (const queryKey of [['course', subjectId], ['statistics', subjectId], ['subjects'], ['deadlines']]) {
@@ -111,6 +117,7 @@ export function useReviewAction(labId: number) {
       // Опрос, начатый до действия, вернул бы прежнее состояние.
       await queryClient.cancelQueries({ queryKey: ['review', labId] })
       queryClient.setQueryData(['review', labId], review)
+      void queryClient.invalidateQueries({ queryKey: ['subject-statistics', review.subjectId] })
     },
   })
 }

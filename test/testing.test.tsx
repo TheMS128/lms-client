@@ -12,10 +12,12 @@ import {
   LmsProvider,
   useCountdown,
   useDeadlines,
+  useReviewAction,
   useStudentStatistics,
   useSubmitAttempt,
   useSubmitLab,
   useSubjects,
+  useSubjectStatistics,
   type Answer,
   type Attempt,
   type Question,
@@ -186,6 +188,29 @@ test('после сдачи работы сроки запрашиваются �
 
   await waitFor(() => expect(result.current.deadlines.data).toEqual([]))
   expect(queryClient.getQueryState(['subjects'])?.isInvalidated).toBe(true)
+})
+
+test('статистика предмета обновляется после оценки решения', async () => {
+  let uncheckedLabs = 1
+  vi.stubGlobal('fetch', async ({ url }: Request) => {
+    const statistics = new URL(url).pathname === '/api/subjects/7/course-statistics'
+    return Response.json(statistics ? { uncheckedLabs } : { subjectId: 7, submissions: [] })
+  })
+  const queryClient = new QueryClient()
+  const lms = createLmsApi({ baseUrl: 'http://lms.test' })
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <QueryClientProvider client={queryClient}>
+      <LmsProvider value={lms}>{children}</LmsProvider>
+    </QueryClientProvider>
+  )
+  const { result } = renderHook(() => ({ statistics: useSubjectStatistics(7), review: useReviewAction(3) }), { wrapper })
+  await waitFor(() => expect(result.current.statistics.data).toEqual({ uncheckedLabs: 1 }))
+
+  uncheckedLabs = 0
+  const grade = { score: 9, comment: null, fromDraft: false }
+  await act(() => result.current.review.mutateAsync({ kind: 'grade', versionId: 5, grade }))
+
+  await waitFor(() => expect(result.current.statistics.data).toEqual({ uncheckedLabs: 0 }))
 })
 
 test('без LmsProvider хук объясняет ошибку', () => {

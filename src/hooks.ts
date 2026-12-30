@@ -1,4 +1,4 @@
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createContext, use } from 'react'
 import type { LmsApi } from './api.js'
 import { retryFailure } from './errors.js'
@@ -28,6 +28,12 @@ export function useSubjects() {
   return useQuery({ queryKey: ['subjects'], queryFn: lms.subjects })
 }
 
+/** Ближайшие сроки вошедшего студента. */
+export function useDeadlines() {
+  const lms = useLms()
+  return useQuery({ queryKey: ['deadlines'], queryFn: lms.deadlines })
+}
+
 export function useCourse(id: number) {
   const lms = useLms()
   return useQuery({ queryKey: ['course', id], queryFn: () => lms.course(id) })
@@ -37,6 +43,13 @@ export function useCourse(id: number) {
 export function useStudentStatistics(subjectId: number) {
   const lms = useLms()
   return useQuery({ queryKey: ['statistics', subjectId], queryFn: () => lms.studentStatistics(subjectId) })
+}
+
+/** Студент сдал работу или завершил тест: его баллы, статусы и сроки могли измениться. */
+function refreshProgress(queryClient: QueryClient, subjectId: number) {
+  for (const queryKey of [['course', subjectId], ['statistics', subjectId], ['subjects'], ['deadlines']]) {
+    void queryClient.invalidateQueries({ queryKey })
+  }
 }
 
 /** @param id без него запрос не отправляется */
@@ -53,8 +66,7 @@ export function useSubmitLab(id: number) {
     mutationFn: (form: FormData) => lms.submitLab(id, form),
     onSuccess: (lab) => {
       queryClient.setQueryData(['lab', id], lab)
-      void queryClient.invalidateQueries({ queryKey: ['course', lab.subjectId] })
-      void queryClient.invalidateQueries({ queryKey: ['statistics', lab.subjectId] })
+      refreshProgress(queryClient, lab.subjectId)
     },
   })
 }
@@ -138,8 +150,7 @@ export function useSubmitAttempt(attempt: Attempt) {
     onSuccess: (result) => {
       queryClient.setQueryData(['result', attempt.id], result)
       void queryClient.invalidateQueries({ queryKey: ['test', attempt.testId] })
-      void queryClient.invalidateQueries({ queryKey: ['course', result.subjectId] })
-      void queryClient.invalidateQueries({ queryKey: ['statistics', result.subjectId] })
+      refreshProgress(queryClient, result.subjectId)
     },
   })
 }

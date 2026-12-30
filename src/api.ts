@@ -82,6 +82,8 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
     session: () => data(client.GET('/api/session')),
 
     subjects: () => data(client.GET('/api/subjects')),
+    /** Ближайшие невыполненные задания студента. Остальным ролям сервер откажет. */
+    deadlines: () => data(client.GET('/api/deadlines')),
     course: (id: number) => data(client.GET('/api/subjects/{id}', byId(id))),
     /** Показатели самого студента. Остальным ролям сервер откажет. */
     studentStatistics: (subjectId: number) => data(client.GET('/api/subjects/{id}/statistics', byId(subjectId))),

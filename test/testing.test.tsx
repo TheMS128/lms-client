@@ -11,6 +11,7 @@ import {
   isAnswered,
   LmsProvider,
   useCountdown,
+  useDeadlines,
   useStudentStatistics,
   useSubmitAttempt,
   useSubmitLab,
@@ -161,6 +162,30 @@ test('статистика читается по предмету и обнов�
 
   const statistics = 'GET /api/subjects/7/statistics'
   await waitFor(() => expect(paths).toEqual([statistics, 'POST /api/labs/3/submissions', statistics]))
+})
+
+test('после сдачи работы сроки запрашиваются заново, а список предметов устаревает', async () => {
+  let deadlines = [{ id: 3 }]
+  vi.stubGlobal('fetch', async ({ url }: Request) => {
+    const { pathname } = new URL(url)
+    return Response.json(pathname === '/api/deadlines' ? deadlines : { subjectId: 7 })
+  })
+  const queryClient = new QueryClient()
+  queryClient.setQueryData(['subjects'], [])
+  const lms = createLmsApi({ baseUrl: 'http://lms.test' })
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <QueryClientProvider client={queryClient}>
+      <LmsProvider value={lms}>{children}</LmsProvider>
+    </QueryClientProvider>
+  )
+  const { result } = renderHook(() => ({ deadlines: useDeadlines(), submit: useSubmitLab(3) }), { wrapper })
+  await waitFor(() => expect(result.current.deadlines.data).toEqual([{ id: 3 }]))
+
+  deadlines = []
+  await act(() => result.current.submit.mutateAsync(new FormData()))
+
+  await waitFor(() => expect(result.current.deadlines.data).toEqual([]))
+  expect(queryClient.getQueryState(['subjects'])?.isInvalidated).toBe(true)
 })
 
 test('без LmsProvider хук объясняет ошибку', () => {

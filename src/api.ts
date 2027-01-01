@@ -2,7 +2,19 @@ import createClient from 'openapi-fetch'
 import { createServerClock } from './clock.js'
 import { ApiError, detailOf } from './errors.js'
 import type { paths } from './schema.js'
-import type { Answer, Grade, QuestionForm, Requirement, StudentReportForm, TeacherReportForm, TestForm } from './types.js'
+import type {
+  AccountForm,
+  AccountRole,
+  Answer,
+  Grade,
+  GroupForm,
+  QuestionForm,
+  Requirement,
+  StudentReportForm,
+  SubjectForm,
+  TeacherReportForm,
+  TestForm,
+} from './types.js'
 
 export interface LmsOptions {
   /** Адрес сервера без косой черты в конце. */
@@ -82,7 +94,7 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
 
   const client = createClient<paths>({ baseUrl, fetch: sendSigned(timeout) })
 
-  const byId = (id: number) => ({ params: { path: { id } } })
+  const byId = <Id extends number | string>(id: Id) => ({ params: { path: { id } } })
 
   /** Типы описывают файлы строками, поэтому тело собирается отдельно. Без body openapi-fetch не вызвал бы bodySerializer. */
   const withFiles = (form: FormData) => ({ body: {} as never, bodySerializer: () => form, fetch: sendSigned() })
@@ -209,5 +221,38 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
     studentReport: (form: StudentReportForm) => file(client.POST('/api/reports/students', { body: form, ...asReport })),
     /** Активность преподавателей. */
     teacherReport: (form: TeacherReportForm) => file(client.POST('/api/reports/teachers', { body: form, ...asReport })),
+
+    // Учётные записи, группы и реестр предметов: только для администратора, остальным сервер откажет.
+
+    /** @param search часть ФИО или адреса почты */
+    accounts: (role: AccountRole, search?: string) =>
+      data(client.GET('/api/admin/users', { params: { query: { role, search } } })),
+    account: (id: string) => data(client.GET('/api/admin/users/{id}', byId(id))),
+    createAccount: (form: AccountForm) => data(client.POST('/api/admin/users', { body: form })),
+    /** Новый пароль или адрес почты завершает сеансы пользователя. Роль изменить нельзя. */
+    updateAccount: (id: string, form: AccountForm) =>
+      data(client.PUT('/api/admin/users/{id}', { ...byId(id), body: form })),
+    /** Закрывает пользователю вход и завершает его сеансы или открывает вход снова. */
+    blockAccount: (id: string, blocked: boolean) =>
+      data(client.PUT('/api/admin/users/{id}/blocked', { ...byId(id), body: { blocked } })),
+    deleteAccount: (id: string) => done(client.DELETE('/api/admin/users/{id}', byId(id))),
+
+    /** @param search часть названия */
+    groups: (search?: string) => data(client.GET('/api/admin/groups', { params: { query: { search } } })),
+    group: (id: number) => data(client.GET('/api/admin/groups/{id}', byId(id))),
+    createGroup: (form: GroupForm) => data(client.POST('/api/admin/groups', { body: form })),
+    updateGroup: (id: number, form: GroupForm) =>
+      data(client.PUT('/api/admin/groups/{id}', { ...byId(id), body: form })),
+    deleteGroup: (id: number) => done(client.DELETE('/api/admin/groups/{id}', byId(id))),
+
+    /** @param search часть названия или описания */
+    subjectRecords: (search?: string) => data(client.GET('/api/admin/subjects', { params: { query: { search } } })),
+    subjectRecord: (id: number) => data(client.GET('/api/admin/subjects/{id}', byId(id))),
+    /** Новый предмет скрыт, публикует его publishSubject(). */
+    createSubject: (form: SubjectForm) => data(client.POST('/api/admin/subjects', { body: form })),
+    updateSubject: (id: number, form: SubjectForm) =>
+      data(client.PUT('/api/admin/subjects/{id}', { ...byId(id), body: form })),
+    /** Удаляет предмет вместе с материалами и решениями. */
+    deleteSubject: (id: number) => done(client.DELETE('/api/admin/subjects/{id}', byId(id))),
   }
 }

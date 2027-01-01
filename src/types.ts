@@ -42,3 +42,18 @@ export type ReportOptions = Schemas['ReportOptionsDto']
 export type StudentReportForm = Schemas['StudentReportDto']
 /** Выбранные преподаватели. Если поле null, в отчёт войдут все. */
 export type TeacherReportForm = Schemas['TeacherReportDto']
+
+/** Роли, которыми управляет администратор. */
+export type AccountRole = Exclude<Schemas['AccountDto']['role'], 'ROLE_ADMIN'>
+export type Account = Schemas['AccountDto']
+/** При изменении записи пустой пароль оставляет прежний. Список предметов обязателен для преподавателя и заменяет прежний. */
+export type AccountForm = Omit<Schemas['AccountFormDto'], 'role'> & { role: AccountRole }
+export type GroupCard = Schemas['GroupCardDto']
+/** Группа с составом. */
+export type Group = Schemas['GroupDetailsDto']
+/** Список студентов заменяет прежний состав. Студенты других групп переходят в эту. */
+export type GroupForm = Schemas['GroupFormDto']
+/** Предмет в реестре администратора. */
+export type SubjectRecord = Schemas['SubjectRecordDto']
+/** Списки преподавателей и групп заменяют прежние. */
+export type SubjectForm = Schemas['SubjectFormDto']

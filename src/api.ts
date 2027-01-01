@@ -153,6 +153,8 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
     updateTest: (id: number, form: TestForm) =>
       data(client.PUT('/api/tests/{id}/settings', { ...byId(id), body: form })),
     deleteTest: (id: number) => done(client.DELETE('/api/tests/{id}', byId(id))),
+    /** Лучший балл, число попыток и время последней у каждого студента, завершавшего тест. */
+    testResults: (id: number) => data(client.GET('/api/tests/{id}/results', byId(id))),
 
     question: (id: number) => data(client.GET('/api/questions/{id}', byId(id))),
     createQuestion: (testId: number, form: QuestionForm) =>
@@ -168,5 +170,22 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
     /** @param groupIds полный список: группы, которых в нём нет, потеряют доступ */
     setSubjectGroups: (subjectId: number, groupIds: number[]) =>
       data(client.PUT('/api/subjects/{id}/groups', { ...byId(subjectId), body: { groupIds } })),
+
+    gradebook: (subjectId: number) => data(client.GET('/api/subjects/{id}/gradebook', byId(subjectId))),
+    /** @param comment причина корректировки, без неё сервер откажет */
+    adjustGrade: (subjectId: number, studentId: string, score: number, comment: string) =>
+      data(
+        client.PUT('/api/subjects/{id}/gradebook/{studentId}/score', {
+          params: { path: { id: subjectId, studentId } },
+          body: { score, comment },
+        }),
+      ),
+    /** Утверждает оценку. Изменить её после этого нельзя. */
+    signGrade: (subjectId: number, studentId: string) =>
+      data(
+        client.POST('/api/subjects/{id}/gradebook/{studentId}/signature', {
+          params: { path: { id: subjectId, studentId } },
+        }),
+      ),
   }
 }

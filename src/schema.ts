@@ -308,6 +308,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/subjects/{id}/gradebook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getGradebook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subjects/{id}/gradebook/{studentId}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["adjustGrade"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subjects/{id}/gradebook/{studentId}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["signGrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/subjects/{id}/groups": {
         parameters: {
             query?: never;
@@ -452,6 +500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tests/{id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tests/{id}/settings": {
         parameters: {
             query?: never;
@@ -577,11 +641,38 @@ export interface components {
             id: number;
             name: string;
         };
+        GradeAdjustmentDto: {
+            comment: null | string;
+            /** Format: float */
+            score: null | number;
+        };
         GradeDto: {
             comment: null | string;
             fromDraft: boolean;
             /** Format: float */
             score: null | number;
+        };
+        GradebookDto: {
+            /** @enum {string} */
+            assessmentType: "CREDIT" | "DIFF_CREDIT" | "EXAM";
+            students: components["schemas"]["GradebookEntryDto"][];
+            /** Format: int64 */
+            subjectId: number;
+            subjectTitle: string;
+        };
+        GradebookEntryDto: {
+            /** Format: float */
+            calculatedScore: number;
+            comment: null | string;
+            grade: string;
+            groupName: string;
+            /** Format: float */
+            manualScore: null | number;
+            missingWorks: string[];
+            passing: boolean;
+            signed: boolean;
+            studentId: string;
+            studentName: string;
         };
         GroupSelectionDto: {
             groupIds: number[];
@@ -871,6 +962,17 @@ export interface components {
             subjectTitle: string;
             tests: components["schemas"]["CompletionDto"];
         };
+        StudentTestResultDto: {
+            /** Format: int32 */
+            attempts: number;
+            /** Format: float */
+            bestScore: number;
+            groupName: string;
+            /** Format: date-time */
+            lastAttemptAt: null | string;
+            studentId: string;
+            studentName: string;
+        };
         SubjectAccessDto: {
             groups: components["schemas"]["SubjectGroupDto"][];
             problems: string[];
@@ -960,6 +1062,14 @@ export interface components {
             /** Format: int32 */
             timeLimitMinutes: number | null;
             title: string;
+        };
+        TestResultsDto: {
+            results: components["schemas"]["StudentTestResultDto"][];
+            /** Format: int64 */
+            subjectId: number;
+            /** Format: int64 */
+            testId: number;
+            testTitle: string;
         };
         TestScoresDto: {
             /** Format: int32 */
@@ -1681,6 +1791,78 @@ export interface operations {
             };
         };
     };
+    getGradebook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GradebookDto"];
+                };
+            };
+        };
+    };
+    adjustGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradeAdjustmentDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GradebookDto"];
+                };
+            };
+        };
+    };
+    signGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GradebookDto"];
+                };
+            };
+        };
+    };
     setGroups: {
         parameters: {
             query?: never;
@@ -1960,6 +2142,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["QuestionEditDto"];
+                };
+            };
+        };
+    };
+    getResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestResultsDto"];
                 };
             };
         };

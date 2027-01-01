@@ -35,3 +35,10 @@ export type QuestionForm = Schemas['QuestionFormDto']
 export type SubjectAccess = Schemas['SubjectAccessDto']
 export type TestResults = Schemas['TestResultsDto']
 export type Gradebook = Schemas['GradebookDto']
+
+/** Группы и люди, из которых выбирают участников отчёта. */
+export type ReportOptions = Schemas['ReportOptionsDto']
+/** Группа или выбранные студенты. Если оба поля null, в отчёт войдут все. */
+export type StudentReportForm = Schemas['StudentReportDto']
+/** Выбранные преподаватели. Если поле null, в отчёт войдут все. */
+export type TeacherReportForm = Schemas['TeacherReportDto']

@@ -2,7 +2,7 @@ import createClient from 'openapi-fetch'
 import { createServerClock } from './clock.js'
 import { ApiError, detailOf } from './errors.js'
 import type { paths } from './schema.js'
-import type { Answer, Grade, QuestionForm, Requirement, TestForm } from './types.js'
+import type { Answer, Grade, QuestionForm, Requirement, StudentReportForm, TeacherReportForm, TestForm } from './types.js'
 
 export interface LmsOptions {
   /** Адрес сервера без косой черты в конце. */
@@ -18,6 +18,8 @@ export interface LmsOptions {
 export type LmsApi = ReturnType<typeof createLmsApi>
 
 const SAVE_TIMEOUT = 15_000
+/** Отчёт по всем студентам сервер готовит дольше обычного ответа. */
+const REPORT_TIMEOUT = 60_000
 
 type Call<T> = Promise<{ data?: T; error?: unknown; response: Response }>
 
@@ -27,7 +29,7 @@ async function done<T>(call: Call<T>) {
   if (!response.ok) {
     throw new ApiError(response.status, detailOf(error))
   }
-  return { data, status: response.status }
+  return { data, status: response.status, headers: response.headers }
 }
 
 /** Возвращает данные ответа. */
@@ -37,6 +39,16 @@ async function data<T>(call: Call<T>): Promise<T> {
     throw new ApiError(status)
   }
   return data
+}
+
+/** Возвращает файл из ответа и его имя. */
+async function file(call: Call<ArrayBuffer>) {
+  const { data, status, headers } = await done(call)
+  if (data === undefined) {
+    throw new ApiError(status)
+  }
+  const name = /filename\*=UTF-8''([^;]+)/i.exec(headers.get('Content-Disposition') ?? '')?.[1]
+  return { name: name ? decodeURIComponent(name) : 'report.xlsx', data }
 }
 
 /** AbortSignal.timeout() есть не во всех версиях React Native. */
@@ -74,6 +86,8 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
 
   /** Типы описывают файлы строками, поэтому тело собирается отдельно. Без body openapi-fetch не вызвал бы bodySerializer. */
   const withFiles = (form: FormData) => ({ body: {} as never, bodySerializer: () => form, fetch: sendSigned() })
+
+  const asReport = { parseAs: 'arrayBuffer', fetch: sendSigned(REPORT_TIMEOUT) } as const
 
   return {
     /** Время сервера в миллисекундах: часы устройства могут идти неверно. */
@@ -187,5 +201,13 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
           params: { path: { id: subjectId, studentId } },
         }),
       ),
+
+    // Отчёты в формате XLSX: для деканата и администратора, остальным сервер откажет.
+
+    reportOptions: () => data(client.GET('/api/reports/options')),
+    /** Успеваемость студентов. */
+    studentReport: (form: StudentReportForm) => file(client.POST('/api/reports/students', { body: form, ...asReport })),
+    /** Активность преподавателей. */
+    teacherReport: (form: TeacherReportForm) => file(client.POST('/api/reports/teachers', { body: form, ...asReport })),
   }
 }

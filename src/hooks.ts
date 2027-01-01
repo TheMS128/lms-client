@@ -51,6 +51,12 @@ export function useSubjectStatistics(subjectId: number) {
   return useQuery({ queryKey: ['subject-statistics', subjectId], queryFn: () => lms.subjectStatistics(subjectId) })
 }
 
+/** Кого можно включить в отчёт, для деканата и администратора. */
+export function useReportOptions() {
+  const lms = useLms()
+  return useQuery({ queryKey: ['report-options'], queryFn: lms.reportOptions })
+}
+
 /** Студент сдал работу или завершил тест: его баллы, статусы и сроки могли измениться. */
 function refreshProgress(queryClient: QueryClient, subjectId: number) {
   for (const queryKey of [['course', subjectId], ['statistics', subjectId], ['subjects'], ['deadlines']]) {

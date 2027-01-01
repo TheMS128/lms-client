@@ -228,6 +228,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exportStudents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exportTeachers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -886,6 +934,22 @@ export interface components {
             /** @enum {string} */
             severity: "ERROR" | "DEFECT" | "STYLE";
         };
+        ReportGroupDto: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        ReportOptionsDto: {
+            groups: components["schemas"]["ReportGroupDto"][];
+            students: components["schemas"]["ReportPersonDto"][];
+            teachers: components["schemas"]["ReportPersonDto"][];
+        };
+        ReportPersonDto: {
+            email: string;
+            group: null | string;
+            id: string;
+            name: string;
+        };
         RequirementCheck: {
             comment: string;
             evidence: string;
@@ -945,6 +1009,11 @@ export interface components {
             missingWorks: string[];
             /** Format: float */
             score: number;
+        };
+        StudentReportDto: {
+            /** Format: int64 */
+            groupId: number | null;
+            studentIds: string[] | null;
         };
         StudentStatisticsDto: {
             attempts: components["schemas"]["TestScoresDto"][];
@@ -1018,6 +1087,9 @@ export interface components {
             subjectTitle: string;
             /** Format: int32 */
             uncheckedLabs: number;
+        };
+        TeacherReportDto: {
+            teacherIds: string[] | null;
         };
         TestDto: {
             /** Format: date-time */
@@ -1682,6 +1754,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportOptionsDto"];
+                };
+            };
+        };
+    };
+    exportStudents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentReportDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
+    exportTeachers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeacherReportDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
             };
         };
     };

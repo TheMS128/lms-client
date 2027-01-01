@@ -118,6 +118,7 @@ export function useReviewAction(labId: number) {
       await queryClient.cancelQueries({ queryKey: ['review', labId] })
       queryClient.setQueryData(['review', labId], review)
       void queryClient.invalidateQueries({ queryKey: ['subject-statistics', review.subjectId] })
+      void queryClient.invalidateQueries({ queryKey: ['gradebook', review.subjectId] })
     },
   })
 }

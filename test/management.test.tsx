@@ -9,6 +9,8 @@ import {
   LmsProvider,
   useAccessAction,
   useDeleteMaterial,
+  useGradeAction,
+  useGradebook,
   useSaveLab,
   useSaveLecture,
   useSaveQuestion,
@@ -41,7 +43,7 @@ function respond(answer: (path: string) => unknown) {
 
 const isStale = (...queryKey: unknown[]) => queryClient.getQueryState(queryKey)?.isInvalidated
 
-const COURSE_KEYS = [['course', 7], ['access', 7], ['subject-statistics', 7], ['subjects']]
+const COURSE_KEYS = [['course', 7], ['access', 7], ['subject-statistics', 7], ['gradebook', 7], ['subjects']]
 
 beforeEach(() => {
   queryClient = new QueryClient()
@@ -74,6 +76,10 @@ test('каждый метод управления обращается к св�
   await lms.subjectAccess(7)
   await lms.publishSubject(7, true)
   await lms.setSubjectGroups(7, [5])
+  await lms.testResults(3)
+  await lms.gradebook(7)
+  await lms.adjustGrade(7, 'ab-1', 75, 'Олимпиада')
+  await lms.signGrade(7, 'ab-1')
 
   expect(sent).toEqual([
     'GET /api/lectures/1',
@@ -95,6 +101,10 @@ test('каждый метод управления обращается к св�
     'GET /api/subjects/7/access',
     'PUT /api/subjects/7/status',
     'PUT /api/subjects/7/groups',
+    'GET /api/tests/3/results',
+    'GET /api/subjects/7/gradebook',
+    'PUT /api/subjects/7/gradebook/ab-1/score',
+    'POST /api/subjects/7/gradebook/ab-1/signature',
   ])
 })
 
@@ -148,7 +158,7 @@ test('сохранённые лекция и работа попадают в к
 
   await act(() => result.current.lecture.mutateAsync('Индексы'))
   expect(queryClient.getQueryData(['lecture', 1])).toMatchObject({ title: 'Индексы' })
-  expect(COURSE_KEYS.map((key) => isStale(...key))).toEqual([true, true, true, true])
+  expect(COURSE_KEYS.map((key) => isStale(...key))).toEqual(COURSE_KEYS.map(() => true))
 
   queryClient.setQueryData(['lab', 2], {})
   queryClient.setQueryData(['review', 2], {})
@@ -199,4 +209,40 @@ test('публикация и группы сразу видны на экран
   await act(() => result.current.action.mutateAsync({ kind: 'groups', groupIds: [5] }))
   await waitFor(() => expect(result.current.access.data?.groups).toEqual([{ id: 5 }]))
   expect(sent.filter((path) => path.startsWith('PUT'))).toEqual(['PUT /api/subjects/7/status', 'PUT /api/subjects/7/groups'])
+})
+
+test('корректировка и утверждение сразу видны в ведомости', async () => {
+  queryClient.removeQueries({ queryKey: ['gradebook', 7] })
+  let student = { studentId: 'ab-1', manualScore: null as number | null, signed: false }
+  const bodies: unknown[] = []
+  vi.stubGlobal('fetch', async (request: Request) => {
+    if (request.method === 'PUT') {
+      bodies.push(await request.json())
+      student = { ...student, manualScore: 75.5 }
+    }
+    if (request.method === 'POST') student = { ...student, signed: true }
+    return Response.json({ students: [student] })
+  })
+  const { result } = renderHook(() => ({ gradebook: useGradebook(7), action: useGradeAction(7) }), { wrapper })
+  await waitFor(() => expect(result.current.gradebook.data?.students[0]?.manualScore).toBeNull())
+
+  await act(() => result.current.action.mutateAsync({ kind: 'score', studentId: 'ab-1', score: 75.5, comment: 'Олимпиада' }))
+  await waitFor(() => expect(result.current.gradebook.data?.students[0]).toMatchObject({ manualScore: 75.5, signed: false }))
+  expect(bodies).toEqual([{ score: 75.5, comment: 'Олимпиада' }])
+
+  await act(() => result.current.action.mutateAsync({ kind: 'signature', studentId: 'ab-1' }))
+  await waitFor(() => expect(result.current.gradebook.data?.students[0]?.signed).toBe(true))
+})
+
+test('отказ в утверждении обновляет устаревшую ведомость', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ detail: 'Оценка уже утверждена.' }, { status: 409 }))
+  const { result } = renderHook(() => useGradeAction(7), { wrapper })
+
+  await act(() =>
+    expect(result.current.mutateAsync({ kind: 'signature', studentId: 'ab-1' })).rejects.toMatchObject({
+      detail: 'Оценка уже утверждена.',
+    }),
+  )
+
+  expect(isStale('gradebook', 7)).toBe(true)
 })

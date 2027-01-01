@@ -1,12 +1,13 @@
 import { skipToken, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useLms } from './hooks.js'
-import type { LabSettings, Lecture, QuestionForm, SubjectAccess, TestForm, TestSettings } from './types.js'
+import type { Gradebook, LabSettings, Lecture, QuestionForm, SubjectAccess, TestForm, TestSettings } from './types.js'
 
-// Хуки преподавателя и администратора: материалы курса, публикация предмета и его группы.
+// Хуки преподавателя и администратора: материалы курса, публикация предмета, его группы и оценки.
 
-/** Материалы предмета изменились: вместе с ними могли измениться счётчики, статистика и готовность к публикации. */
+/** Материалы предмета изменились: вместе с ними могли измениться счётчики, статистика, ведомость и готовность к публикации. */
 function refreshCourse(queryClient: QueryClient, subjectId: number) {
-  for (const queryKey of [['course', subjectId], ['access', subjectId], ['subject-statistics', subjectId], ['subjects']]) {
+  const ofSubject = ['course', 'access', 'subject-statistics', 'gradebook'].map((name) => [name, subjectId])
+  for (const queryKey of [...ofSubject, ['subjects']]) {
     void queryClient.invalidateQueries({ queryKey })
   }
 }
@@ -164,5 +165,34 @@ export function useAccessAction(subjectId: number) {
       refreshCourse(queryClient, subjectId)
       queryClient.setQueryData(['access', subjectId], access)
     },
+  })
+}
+
+export function useTestResults(testId: number) {
+  const lms = useLms()
+  return useQuery({ queryKey: ['test-results', testId], queryFn: () => lms.testResults(testId) })
+}
+
+export function useGradebook(subjectId: number) {
+  const lms = useLms()
+  return useQuery({ queryKey: ['gradebook', subjectId], queryFn: () => lms.gradebook(subjectId) })
+}
+
+/** Корректировка итогового балла с причиной или утверждение оценки. Утверждённую оценку изменить нельзя. */
+export type GradeAction =
+  | { kind: 'score'; studentId: string; score: number; comment: string }
+  | { kind: 'signature'; studentId: string }
+
+export function useGradeAction(subjectId: number) {
+  const lms = useLms()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (action: GradeAction): Promise<Gradebook> =>
+      action.kind === 'score'
+        ? lms.adjustGrade(subjectId, action.studentId, action.score, action.comment)
+        : lms.signGrade(subjectId, action.studentId),
+    onSuccess: (gradebook) => queryClient.setQueryData(['gradebook', subjectId], gradebook),
+    // Отказ часто значит, что ведомость на экране устарела: например, оценку уже утвердил другой преподаватель.
+    onError: () => void queryClient.invalidateQueries({ queryKey: ['gradebook', subjectId] }),
   })
 }

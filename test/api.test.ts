@@ -136,6 +136,46 @@ test('сохранение ответов ограничено по времен
   await failure
 })
 
+test('отчёт приходит файлом с именем от сервера', async () => {
+  const name = 'Успеваемость_Студентов.xlsx'
+  const sent = respond(
+    () =>
+      new Response(new Uint8Array([80, 75, 0, 255]), {
+        headers: { 'Content-Disposition': `attachment; filename="____.xlsx"; filename*=UTF-8''${encodeURIComponent(name)}` },
+      }),
+  )
+  const lms = createLmsApi(BASE)
+
+  const report = await lms.studentReport({ groupId: 5, studentIds: null })
+  await lms.teacherReport({ teacherIds: ['ab-1'] })
+
+  expect(report.name).toBe(name)
+  expect([...new Uint8Array(report.data)]).toEqual([80, 75, 0, 255])
+  expect(sent.map(({ url }) => new URL(url).pathname)).toEqual(['/api/reports/students', '/api/reports/teachers'])
+  expect(await Promise.all(sent.map((request) => request.json()))).toEqual([
+    { groupId: 5, studentIds: null },
+    { teacherIds: ['ab-1'] },
+  ])
+})
+
+test('отказ в отчёте доходит с объяснением', async () => {
+  respond(() => Response.json({ detail: 'Выберите хотя бы одного студента.' }, { status: 400 }))
+
+  await expect(createLmsApi(BASE).studentReport({ groupId: null, studentIds: [] })).rejects.toMatchObject({
+    status: 400,
+    detail: 'Выберите хотя бы одного студента.',
+  })
+})
+
+test('отчёта ждут минуту, а не обычный таймаут', async () => {
+  const aborted = hang()
+  const failure = expect(createLmsApi({ ...BASE, timeout: 15_000 }).teacherReport({ teacherIds: null })).rejects.toThrow('Прервано')
+  await vi.advanceTimersByTimeAsync(59_000)
+  expect(aborted).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1_000)
+  await failure
+})
+
 test('повторяются сбои, но не отказы', () => {
   expect(retryFailure(0, new TypeError('сеть'))).toBe(true)
   expect(retryFailure(0, new ApiError(503))).toBe(true)

@@ -22,6 +22,7 @@ jobs:
       - name: Типы API соответствуют openapi.json
         run: npm run api:types && git diff --exit-code src/schema.ts
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
       # npm pack сам собирает библиотеку
       - run: npm pack

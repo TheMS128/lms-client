@@ -1,4 +1,4 @@
-import type { LabForm, LectureForm, QuestionForm } from './types.js'
+import type { LabForm, LectureForm, QuestionForm } from './types.js';
 
 /**
  * Поля формы с файлами по одному: их нужно добавить в FormData рядом с файлами из поля files.
@@ -7,7 +7,7 @@ import type { LabForm, LectureForm, QuestionForm } from './types.js'
 export function formFields(form: LectureForm | LabForm): [name: string, value: string][] {
   return Object.entries(form).flatMap(([name, value]) =>
     [value ?? []].flat().map((item): [string, string] => [name, String(item)]),
-  )
+  );
 }
 
 /** Новый вопрос. Сервер ждёт все поля, даже те, что виду вопроса не нужны. */
@@ -30,4 +30,4 @@ export const emptyQuestion: QuestionForm = {
   partialCredit: false,
   caseSensitive: false,
   forgiveTypos: false,
-}
+};

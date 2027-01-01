@@ -1,7 +1,7 @@
-import createClient from 'openapi-fetch'
-import { createServerClock } from './clock.js'
-import { ApiError, detailOf } from './errors.js'
-import type { paths } from './schema.js'
+import createClient from 'openapi-fetch';
+import { createServerClock } from './clock.js';
+import { ApiError, detailOf } from './errors.js';
+import type { paths } from './schema.js';
 import type {
   AccountForm,
   AccountRole,
@@ -14,92 +14,98 @@ import type {
   SubjectForm,
   TeacherReportForm,
   TestForm,
-} from './types.js'
+} from './types.js';
 
 export interface LmsOptions {
   /** Адрес сервера без косой черты в конце. */
-  baseUrl: string
-  /** Заголовки входа: токен приложения или CSRF-токен браузера. Вызывается перед каждым запросом, кроме самого входа. */
-  headers?: (request: Request) => Record<string, string>
+  baseUrl: string;
+  /**
+   * Заголовки входа: токен приложения или CSRF-токен браузера.
+   * Вызывается перед каждым запросом, кроме самого входа.
+   */
+  headers?: (request: Request) => Record<string, string>;
   /** Сервер ответил кодом 401. По заголовкам запроса видно, с каким токеном он ушёл. */
-  onUnauthorized?: (request: Request) => void
+  onUnauthorized?: (request: Request) => void;
   /** Сколько миллисекунд ждать ответа. Без значения запросы не ограничены, отправка файлов не ограничена никогда. */
-  timeout?: number
+  timeout?: number;
 }
 
-export type LmsApi = ReturnType<typeof createLmsApi>
+export type LmsApi = ReturnType<typeof createLmsApi>;
 
-const SAVE_TIMEOUT = 15_000
+const SAVE_TIMEOUT = 15_000;
 /** Отчёт по всем студентам сервер готовит дольше обычного ответа. */
-const REPORT_TIMEOUT = 60_000
+const REPORT_TIMEOUT = 60_000;
 
-type Call<T> = Promise<{ data?: T; error?: unknown; response: Response }>
+type Call<T> = Promise<{ data?: T; error?: unknown; response: Response }>;
 
 /** Ждёт успешного ответа. Остальные коды — ошибка, её обработает тот, кто отправил запрос. */
 async function done<T>(call: Call<T>) {
-  const { data, error, response } = await call
+  const { data, error, response } = await call;
   if (!response.ok) {
-    throw new ApiError(response.status, detailOf(error))
+    throw new ApiError(response.status, detailOf(error));
   }
-  return { data, status: response.status, headers: response.headers }
+  return { data, status: response.status, headers: response.headers };
 }
 
 /** Возвращает данные ответа. */
 async function data<T>(call: Call<T>): Promise<T> {
-  const { data, status } = await done(call)
+  const { data, status } = await done(call);
   if (data === undefined) {
-    throw new ApiError(status)
+    throw new ApiError(status);
   }
-  return data
+  return data;
 }
 
 /** Возвращает файл из ответа и его имя. */
 async function file(call: Call<ArrayBuffer>) {
-  const { data, status, headers } = await done(call)
+  const { data, status, headers } = await done(call);
   if (data === undefined) {
-    throw new ApiError(status)
+    throw new ApiError(status);
   }
-  const name = /filename\*=UTF-8''([^;]+)/i.exec(headers.get('Content-Disposition') ?? '')?.[1]
-  return { name: name ? decodeURIComponent(name) : 'report.xlsx', data }
+  const name = /filename\*=UTF-8''([^;]+)/i.exec(headers.get('Content-Disposition') ?? '')?.[1];
+  return { name: name ? decodeURIComponent(name) : 'report.xlsx', data };
 }
 
 /** AbortSignal.timeout() есть не во всех версиях React Native. */
 function abortAfter(timeout: number) {
-  const abort = new AbortController()
+  const abort = new AbortController();
   // Таймер не снимается: тело ответа читается уже после fetch и тоже может зависнуть.
-  setTimeout(() => abort.abort(), timeout)
-  return abort.signal
+  setTimeout(() => abort.abort(), timeout);
+  return abort.signal;
 }
 
 /** Запросы к серверу. Адрес, вход и таймауты у веб-версии и приложения свои, поэтому задаются здесь. */
 export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsOptions) {
-  const clock = createServerClock()
+  const clock = createServerClock();
 
   const send = async (request: Request, limit: number | undefined) => {
-    const sentAt = Date.now()
-    const response = await (limit === undefined ? fetch(request) : fetch(request, { signal: abortAfter(limit) }))
-    clock.sync(response.headers.get('Date'), sentAt)
-    return response
-  }
+    const sentAt = Date.now();
+    const response = await (limit === undefined ? fetch(request) : fetch(request, { signal: abortAfter(limit) }));
+    clock.sync(response.headers.get('Date'), sentAt);
+    return response;
+  };
 
   // Не middleware из openapi-fetch: с ним запрос уходит не сразу, и при закрытии страницы он бы потерялся.
   const sendSigned = (limit?: number) => async (request: Request) => {
-    Object.entries(headers?.(request) ?? {}).forEach(([name, value]) => request.headers.set(name, value))
-    const response = await send(request, limit)
+    Object.entries(headers?.(request) ?? {}).forEach(([name, value]) => request.headers.set(name, value));
+    const response = await send(request, limit);
     if (response.status === 401) {
-      onUnauthorized?.(request)
+      onUnauthorized?.(request);
     }
-    return response
-  }
+    return response;
+  };
 
-  const client = createClient<paths>({ baseUrl, fetch: sendSigned(timeout) })
+  const client = createClient<paths>({ baseUrl, fetch: sendSigned(timeout) });
 
-  const byId = <Id extends number | string>(id: Id) => ({ params: { path: { id } } })
+  const byId = <Id extends number | string>(id: Id) => ({ params: { path: { id } } });
 
-  /** Типы описывают файлы строками, поэтому тело собирается отдельно. Без body openapi-fetch не вызвал бы bodySerializer. */
-  const withFiles = (form: FormData) => ({ body: {} as never, bodySerializer: () => form, fetch: sendSigned() })
+  /**
+   * Типы описывают файлы строками, поэтому тело собирается отдельно.
+   * Без body openapi-fetch не вызвал бы bodySerializer.
+   */
+  const withFiles = (form: FormData) => ({ body: {} as never, bodySerializer: () => form, fetch: sendSigned() });
 
-  const asReport = { parseAs: 'arrayBuffer', fetch: sendSigned(REPORT_TIMEOUT) } as const
+  const asReport = { parseAs: 'arrayBuffer', fetch: sendSigned(REPORT_TIMEOUT) } as const;
 
   return {
     /** Время сервера в миллисекундах: часы устройства могут идти неверно. */
@@ -117,15 +123,12 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
     /** Показатели самого студента. Остальным ролям сервер откажет. */
     studentStatistics: (subjectId: number) => data(client.GET('/api/subjects/{id}/statistics', byId(subjectId))),
     /** Показатели всего предмета для его преподавателя и администратора. */
-    subjectStatistics: (subjectId: number) =>
-      data(client.GET('/api/subjects/{id}/course-statistics', byId(subjectId))),
+    subjectStatistics: (subjectId: number) => data(client.GET('/api/subjects/{id}/course-statistics', byId(subjectId))),
 
     lab: (id: number) => data(client.GET('/api/labs/{id}', byId(id))),
     /** @param form файлы в поле files: в браузере и в React Native они добавляются по-разному */
     submitLab: (id: number, form: FormData) =>
-      data(
-        client.POST('/api/labs/{id}/submissions', { ...byId(id), ...withFiles(form) }),
-      ),
+      data(client.POST('/api/labs/{id}/submissions', { ...byId(id), ...withFiles(form) })),
 
     labReview: (id: number) => data(client.GET('/api/labs/{id}/review', byId(id))),
     saveRequirements: (labId: number, requirements: Requirement[]) =>
@@ -254,5 +257,5 @@ export function createLmsApi({ baseUrl, headers, onUnauthorized, timeout }: LmsO
       data(client.PUT('/api/admin/subjects/{id}', { ...byId(id), body: form })),
     /** Удаляет предмет вместе с материалами и решениями. */
     deleteSubject: (id: number) => done(client.DELETE('/api/admin/subjects/{id}', byId(id))),
-  }
+  };
 }

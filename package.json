@@ -26,6 +26,8 @@
   "scripts": {
     "api:types": "openapi-typescript openapi.json --output src/schema.ts",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0 && prettier --check src test .github \"*.{ts,json}\"",
+    "format": "prettier --write src test .github \"*.{ts,json}\" && eslint . --fix",
     "test": "vitest run",
     "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "prepack": "npm run build"
@@ -38,17 +40,26 @@
     "react": "^19.2.0"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@tanstack/react-query": "5.109.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "jiti": "2.7.0",
     "jsdom": "29.1.1",
     "openapi-typescript": "7.13.0",
+    "prettier": "3.10.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "5.9.3",
+    "typescript-eslint": "8.79.0",
     "vitest": "5.1.2"
+  },
+  "prettier": {
+    "singleQuote": true
   }
 }

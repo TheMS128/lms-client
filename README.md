@@ -48,6 +48,8 @@ save.mutate(form)
 ```bash
 npm install
 npm run typecheck
+npm run lint        # ошибки в коде (ESLint) и оформление (Prettier)
+npm run format      # исправить оформление
 npm test
 npm pack            # собрать архив, чтобы проверить его в приложении до выпуска
 ```
